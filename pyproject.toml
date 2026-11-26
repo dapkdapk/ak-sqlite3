@@ -1,0 +1,27 @@
+[project]
+name = "ak-sqlite3"
+version = "0.1.0"
+description = "SQLite database wrapper class for managing structured data storage with JSON serialization"
+authors = [
+    {name = "dapk",email = "dapkde@mailbox.org"}
+]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "jsonpickle (>=4.1.4,<5.0.0)"
+]
+
+[tool.poetry]
+packages = [{include = "aksqlite3"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "black (>=26.10.1,<27.0.0)",
+    "isort (>=9.0.2,<10.0.0)",
+    "pytest (>=9.2.0,<10.0.0)"
+]
