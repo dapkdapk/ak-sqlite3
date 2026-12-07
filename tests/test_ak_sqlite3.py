@@ -64,6 +64,9 @@ class TestAKSQLiteDB:
         assert row_id1 is not None
 
         # Try to set same data again
+        success2, row_id2 = self.db.set(test_data)
+        assert success2 is False  # Should not succeed as it's a duplicate
+        assert row_id2 is not None  # But should return the existing row ID
 
     def test_sha1_static_method(self):
         """Test SHA1 static method."""
@@ -119,11 +122,34 @@ class TestAKSQLiteDB:
     def test_delete_record(self):
         """Test deleting a record."""
         # Test data
+
+    def test_delete_record(self):
+        """Test deleting a record."""
+        # Test data
         test_data = {"name": "test", "value": 123}
         custom_indicator = "to_delete"
 
         # Set data
-        self.db.set(test_data, custom_indicator)
+        success, row_id = self.db.set(test_data, custom_indicator)
+        assert success is True
+
+        # Verify data exists
+        retrieved_data = self.db.get({"custom": custom_indicator})
+        assert retrieved_data == test_data
+
+        # Delete data
+        delete_success = self.db.delete({"custom": custom_indicator})
+        assert delete_success is True
+
+        # Verify data is deleted
+        retrieved_data = self.db.get({"custom": custom_indicator})
+        assert retrieved_data is None
+        test_data = {"name": "test", "value": 123}
+        custom_indicator = "to_delete"
+
+        # Set data
+        success, row_id = self.db.set(test_data, custom_indicator)
+        assert success is True
 
         # Verify data exists
         retrieved_data = self.db.get({"custom": custom_indicator})
@@ -216,7 +242,8 @@ class TestAKSQLiteDB:
         assert retrieved_properties[0]["value"] == "value2"
         success2, row_id2 = self.db.set(test_data)
         assert success2 is False
-        assert row_id2 is None
+        # When data already exists, row_id2 should contain the existing ID, not None
+        assert row_id2 is not None
 
     def test_set_with_custom_indicator(self):
         """Test setting data with custom indicator."""

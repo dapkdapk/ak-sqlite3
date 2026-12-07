@@ -27,16 +27,21 @@ logging.basicConfig(
 
 # preperation if this example script is already executed
 if os.path.exists(os.path.expanduser(db_file)):
-    os.remove(os.path.expanduser(db_file))
-    logging.debug(
-        f"> File '{db_file}' already exists and was deleted for this example test."
-    )
+    print("Remove existing sqlite db? (Type 'y')")
+    confirmyes = input()
+    if confirmyes == "y":
+        os.remove(os.path.expanduser(db_file))
+        logging.debug(
+            f"> File '{db_file}' already exists and was deleted for this example test."
+        )
+    else:
+        logging.debug(f"> File '{db_file}' already exists.")
 
 # inital object AKSQLiteDB
 adb = AKSQLiteDB(sqlite_file_path=db_file)
 
 # store data
-result, id = adb.store(data_input=data_for_storing, custom_indicator="hello")
+result, id = adb.set(data_input=data_for_storing, custom_indicator="hello")
 logging.debug(f"> Data was stored with id ({id}) successfully: {result}")
 
 # store properties

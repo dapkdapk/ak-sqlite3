@@ -154,7 +154,10 @@ class AKSQLiteDB:
         return self.cursor
 
     def get(
-        self, where: dict | None = None, operator: str = "AND"
+        self,
+        where: dict | None = None,
+        operator: str = "AND",
+        select_fields: list[str] | None = None,
     ):  # {"field": "value"}
         """Retrieves data from the database based on specified criteria.
 
@@ -165,18 +168,41 @@ class AKSQLiteDB:
         Returns:
             Decoded data object or None if no matching record found
         """
+        if select_fields is None:
+            select_fields = [SQL_FIELD_DATA_BLOB]
+        elif select_fields is not None and isinstance(select_fields, str):
+            select_fields = [select_fields]
         _data_set = None
         if where is None:
-            _where = f"SELECT {SQL_FIELD_DATA_BLOB} FROM {SQL_TABLE_NAME}"
+            _where = f"SELECT {",".join(select_fields)} FROM {SQL_TABLE_NAME}"
             _data_set = self.cursor.execute(_where).fetchone()
         else:
             _where = f" {operator} ".join([f"{f} = ?" for f in list(where.keys())])
             _data_set = self.cursor.execute(
-                f"SELECT {SQL_FIELD_DATA_BLOB} FROM {SQL_TABLE_NAME} WHERE {_where}",
+                f"SELECT {",".join(select_fields)} FROM {SQL_TABLE_NAME} WHERE {_where}",
                 tuple(where.values()),
             ).fetchone()
         logging.debug(f"Got result with query '{_where}'")
-        return None if _data_set is None else jsonpickle.decode(_data_set[0])
+        if _data_set is None:
+            return None
+        _data_sets = {}
+        _i = 0
+        for field in select_fields:
+            _data_sets.update(
+                {
+                    field: (
+                        jsonpickle.decode(_data_set[_i])
+                        if field == SQL_FIELD_DATA_BLOB
+                        else _data_set[_i]
+                    )
+                }
+            )
+            _i += 1
+        return (
+            jsonpickle.decode(_data_set[0])
+            if len(_data_set) == 1 and select_fields[0] == SQL_FIELD_DATA_BLOB
+            else _data_sets
+        )
 
     def getAll(self, *field_args) -> list:
         """Retrieves all records from the database with optional field selection.
@@ -260,8 +286,11 @@ class AKSQLiteDB:
                 logging.error(e)
                 return False, None
         else:
+            fetch_data = self.get(
+                where={SQL_FIELD_DATA_SHA: data_sha}, select_fields=SQL_FIELDS_DATA
+            )
             logging.debug(f"Data '{data_custom}' ({data_sha}) is already stored")
-            return False, None
+            return False, fetch_data[SQL_FIELD_DATA_ID]
 
     def get_property(
         self, entry_indicator: str, with_data: bool = False
